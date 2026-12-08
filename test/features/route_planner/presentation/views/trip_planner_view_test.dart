@@ -6,8 +6,8 @@ import 'package:tui_mobility_hub/src/core/di/injector.dart';
 import 'package:tui_mobility_hub/src/core/models/geo_point.dart';
 import 'package:tui_mobility_hub/src/features/destinations/domain/entities/destination_city.dart';
 import 'package:tui_mobility_hub/src/features/destinations/presentation/cubit/destinations_cubit.dart';
-import 'package:tui_mobility_hub/src/features/route_planner/domain/entitites/route_leg.dart';
-import 'package:tui_mobility_hub/src/features/route_planner/domain/entitites/trip_route.dart';
+import 'package:tui_mobility_hub/src/features/route_planner/domain/entities/route_leg.dart';
+import 'package:tui_mobility_hub/src/features/route_planner/domain/entities/trip_route.dart';
 import 'package:tui_mobility_hub/src/features/route_planner/presentation/cubit/route_planner_cubit.dart';
 import 'package:tui_mobility_hub/src/features/route_planner/presentation/views/trip_planner_view.dart';
 import 'package:tui_mobility_hub/src/features/server_health/presentation/cubit/health_cubit.dart';
@@ -48,12 +48,6 @@ void main() {
     totalPrice: 840.0,
   );
 
-  // setUpAll(() {
-  //   getIt.registerLazySingleton<DestinationsCubit>(() => mockDestinationsCubit);
-  //   getIt.registerLazySingleton<RoutePlannerCubit>(() => mockRoutePlannerCubit);
-  //   getIt.registerLazySingleton<HealthCubit>(() => mockHealthCubit);
-  // });
-
   setUp(() {
     mockDestinationsCubit = _MockDestinationsCubit();
     mockRoutePlannerCubit = _MockRoutePlannerCubit();
@@ -61,6 +55,28 @@ void main() {
     getIt.registerLazySingleton<DestinationsCubit>(() => mockDestinationsCubit);
     getIt.registerLazySingleton<RoutePlannerCubit>(() => mockRoutePlannerCubit);
     getIt.registerLazySingleton<HealthCubit>(() => mockHealthCubit);
+
+    whenListen(
+      mockDestinationsCubit,
+      const Stream<DestinationsState>.empty(),
+      initialState: const DestinationsState(
+        status: DestinationsStatus.loaded,
+        cities: tCities,
+      ),
+    );
+    whenListen(
+      mockRoutePlannerCubit,
+      const Stream<RoutePlannerState>.empty(),
+      initialState: const RoutePlannerState(
+        status: RoutePlannerStatus.ready,
+        availableCities: ['New York', 'Tokyo'],
+      ),
+    );
+    whenListen(
+      mockHealthCubit,
+      const Stream<HealthState>.empty(),
+      initialState: const HealthState(status: HealthStatus.healthy),
+    );
 
     when(() => mockDestinationsCubit.state).thenReturn(
       const DestinationsState(
@@ -82,7 +98,7 @@ void main() {
     when(() => mockHealthCubit.checkHealth()).thenAnswer((_) async {});
   });
 
-  tearDown((){
+  tearDown(() {
     getIt.reset();
   });
 
@@ -93,15 +109,30 @@ void main() {
   }) {
     if (destinationsState != null) {
       when(() => mockDestinationsCubit.state).thenReturn(destinationsState);
+      whenListen(
+        mockDestinationsCubit,
+        const Stream<DestinationsState>.empty(),
+        initialState: destinationsState,
+      );
     }
     if (routeState != null) {
       when(() => mockRoutePlannerCubit.state).thenReturn(routeState);
+      whenListen(
+        mockRoutePlannerCubit,
+        const Stream<RoutePlannerState>.empty(),
+        initialState: routeState,
+      );
     }
     if (healthState != null) {
       when(() => mockHealthCubit.state).thenReturn(healthState);
+      whenListen(
+        mockHealthCubit,
+        const Stream<HealthState>.empty(),
+        initialState: healthState,
+      );
     }
 
-    return MaterialApp(home: const TripPlannerScreen());
+    return const MaterialApp(home: TripPlannerScreen());
   }
 
   testWidgets('shows loading indicator while route planner is loading', (
@@ -143,7 +174,7 @@ void main() {
       expect(find.text('Plan Your Journey'), findsOneWidget);
 
       // Select Departure City
-      await tester.tap(find.byKey(const ValueKey('dep_')));
+      await tester.tap(find.byKey(const ValueKey('departure_city_dropdown')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('New York').last);
       await tester.pumpAndSettle();
@@ -151,7 +182,7 @@ void main() {
           .called(1);
 
       // Select Destination City
-      await tester.tap(find.byKey(const ValueKey('dest_')));
+      await tester.tap(find.byKey(const ValueKey('destination_city_dropdown')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Tokyo').last);
       await tester.pumpAndSettle();

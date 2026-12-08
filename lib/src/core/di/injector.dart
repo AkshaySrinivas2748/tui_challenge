@@ -1,5 +1,6 @@
 import 'package:get_it/get_it.dart';
-import 'package:tui_mobility_hub/src/features/destinations/data/repositories/connections_repository_impl.dart';
+import 'package:tui_mobility_hub/src/core/app_config/app_config.dart';
+import 'package:tui_mobility_hub/src/features/route_planner/data/repositories/connections_repository_impl.dart';
 import 'package:tui_mobility_hub/src/features/destinations/data/repositories/destinations_repository_impl.dart';
 import 'package:tui_mobility_hub/src/features/server_health/data/repositories/health_repository_impl.dart';
 import 'package:tui_mobility_hub/src/features/server_health/domain/usecases/check_server_health.dart';
@@ -8,7 +9,7 @@ import 'package:tui_mobility_hub/src/features/server_health/presentation/cubit/h
 import '../../features/destinations/data/repositories/mock_connections_repository.dart';
 import '../../features/destinations/data/repositories/mock_destinations_repository.dart';
 import '../../features/server_health/data/repositories/mock_health_repository.dart';
-import '../../features/destinations/domain/repositories/connections_repository.dart';
+import '../../features/route_planner/domain/repositories/connections_repository.dart';
 import '../../features/destinations/domain/repositories/destinations_repository.dart';
 import '../../features/server_health/domain/repositories/health_repository.dart';
 import '../../features/destinations/domain/usecases/get_destination_cities.dart';
@@ -19,7 +20,8 @@ import '../../features/route_planner/presentation/cubit/route_planner_cubit.dart
 
 final GetIt getIt = GetIt.instance;
 
-Future<void> configureDependencies({bool useMock = true}) async {
+Future<void> configureDependencies() async {
+  final bool useMock = ApiConfig.useMock;
   if (getIt.isRegistered<DestinationsRepository>() ||
       getIt.isRegistered<ConnectionsRepository>() ||
       getIt.isRegistered<HealthRepository>() ||

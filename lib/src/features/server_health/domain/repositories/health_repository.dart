@@ -1,3 +1,6 @@
+import '../../../../core/error/failure.dart';
+import '../../../../core/utils/either.dart';
+
 abstract interface class HealthRepository {
-  Future<bool> isHealthy();
+  Future<Either<Failure, bool>> checkHealth();
 }

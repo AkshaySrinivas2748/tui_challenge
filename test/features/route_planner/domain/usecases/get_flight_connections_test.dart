@@ -3,11 +3,12 @@ import 'package:mocktail/mocktail.dart';
 import 'package:tui_mobility_hub/src/core/error/failure.dart';
 import 'package:tui_mobility_hub/src/core/models/geo_point.dart';
 import 'package:tui_mobility_hub/src/core/utils/either.dart';
-import 'package:tui_mobility_hub/src/features/destinations/domain/entities/flight_connection.dart';
-import 'package:tui_mobility_hub/src/features/destinations/domain/repositories/connections_repository.dart';
+import 'package:tui_mobility_hub/src/features/route_planner/domain/entities/flight_connection.dart';
+import 'package:tui_mobility_hub/src/features/route_planner/domain/repositories/connections_repository.dart';
 import 'package:tui_mobility_hub/src/features/route_planner/domain/usecases/get_flight_connections.dart';
 
-class _MockConnectionsRepository extends Mock implements ConnectionsRepository {}
+class _MockConnectionsRepository extends Mock
+    implements ConnectionsRepository {}
 
 void main() {
   late _MockConnectionsRepository mockRepository;
@@ -37,7 +38,7 @@ void main() {
 
   test(
     'returns Right(List<FlightConnection>) when repository succeeds',
-        () async {
+    () async {
       when(() => mockRepository.getConnections())
           .thenAnswer((_) async => Right(tConnections));
 
@@ -45,8 +46,8 @@ void main() {
 
       expect(result.isRight, isTrue);
       result.fold(
-            (_) => fail('Expected Right list of FlightConnection'),
-            (connections) => expect(connections, tConnections),
+        (_) => fail('Expected Right list of FlightConnection'),
+        (connections) => expect(connections, tConnections),
       );
       verify(() => mockRepository.getConnections()).called(1);
       verifyNoMoreInteractions(mockRepository);
@@ -55,7 +56,7 @@ void main() {
 
   test(
     'returns Right with empty list when repository has no connections',
-        () async {
+    () async {
       when(() => mockRepository.getConnections())
           .thenAnswer((_) async => const Right(<FlightConnection>[]));
 
@@ -63,30 +64,27 @@ void main() {
 
       expect(result.isRight, isTrue);
       result.fold(
-            (_) => fail('Expected Right empty list'),
-            (connections) => expect(connections, isEmpty),
+        (_) => fail('Expected Right empty list'),
+        (connections) => expect(connections, isEmpty),
       );
       verify(() => mockRepository.getConnections()).called(1);
       verifyNoMoreInteractions(mockRepository);
     },
   );
 
-  test(
-    'returns Left(Failure) when repository fails',
-        () async {
-      const tFailure = NetworkFailure(message: 'Failed to fetch connections');
-      when(() => mockRepository.getConnections())
-          .thenAnswer((_) async => const Left(tFailure));
+  test('returns Left(Failure) when repository fails', () async {
+    const tFailure = NetworkFailure(message: 'Failed to fetch connections');
+    when(() => mockRepository.getConnections())
+        .thenAnswer((_) async => const Left(tFailure));
 
-      final result = await useCase();
+    final result = await useCase();
 
-      expect(result.isLeft, isTrue);
-      result.fold(
-            (failure) => expect(failure, tFailure),
-            (_) => fail('Expected Left Failure'),
-      );
-      verify(() => mockRepository.getConnections()).called(1);
-      verifyNoMoreInteractions(mockRepository);
-    },
-  );
+    expect(result.isLeft, isTrue);
+    result.fold(
+      (failure) => expect(failure, tFailure),
+      (_) => fail('Expected Left Failure'),
+    );
+    verify(() => mockRepository.getConnections()).called(1);
+    verifyNoMoreInteractions(mockRepository);
+  });
 }

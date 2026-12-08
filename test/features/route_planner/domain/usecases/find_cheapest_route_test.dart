@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tui_mobility_hub/src/core/models/geo_point.dart';
-import 'package:tui_mobility_hub/src/features/destinations/domain/entities/flight_connection.dart';
-import 'package:tui_mobility_hub/src/features/route_planner/domain/entitites/route_leg.dart';
-import 'package:tui_mobility_hub/src/features/route_planner/domain/entitites/trip_route.dart';
+import 'package:tui_mobility_hub/src/features/route_planner/domain/entities/flight_connection.dart';
+import 'package:tui_mobility_hub/src/features/route_planner/domain/entities/route_leg.dart';
+import 'package:tui_mobility_hub/src/features/route_planner/domain/entities/trip_route.dart';
 import 'package:tui_mobility_hub/src/features/route_planner/domain/usecases/find_cheapest_route.dart';
 
 void main() {
@@ -128,21 +128,27 @@ void main() {
     ]);
   });
 
-  test('ignores negative-priced connections and returns null if unreachable', () {
-    final negativeEdge = FlightConnection(
-      departureCity: 'New York',
-      destinationCity: 'Tokyo',
-      price: -100.0,
-      departureCoordinates: GeoPoint(latitude: nyLat, longitude: nyLng),
-      destinationCoordinates: GeoPoint(latitude: tokyoLat, longitude: tokyoLng),
-    );
+  test(
+    'ignores negative-priced connections and returns null if unreachable',
+    () {
+      final negativeEdge = FlightConnection(
+        departureCity: 'New York',
+        destinationCity: 'Tokyo',
+        price: -100.0,
+        departureCoordinates: GeoPoint(latitude: nyLat, longitude: nyLng),
+        destinationCoordinates: GeoPoint(
+          latitude: tokyoLat,
+          longitude: tokyoLng,
+        ),
+      );
 
-    final result = useCase(
-      departureCity: 'New York',
-      destinationCity: 'Tokyo',
-      connections: [negativeEdge],
-    );
+      final result = useCase(
+        departureCity: 'New York',
+        destinationCity: 'Tokyo',
+        connections: [negativeEdge],
+      );
 
-    expect(result, isNull);
-  });
+      expect(result, isNull);
+    },
+  );
 }

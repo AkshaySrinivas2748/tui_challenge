@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
@@ -10,47 +12,83 @@ import '../../domain/repositories/destinations_repository.dart';
 import '../models/destination_city_model.dart';
 
 class DestinationsRepositoryImpl implements DestinationsRepository {
-  DestinationsRepositoryImpl({http.Client? client, String? baseUrl})
-    : _client = client ?? http.Client(),
-      _baseUrl = baseUrl ?? ApiConfig.baseUrl;
+  DestinationsRepositoryImpl({
+    http.Client? client,
+    String? baseUrl,
+    this._timeout = const Duration(seconds: 10),
+  }) : _client = client ?? http.Client(),
+       _baseUrl = baseUrl ?? ApiConfig.baseUrl;
 
   final http.Client _client;
   final String _baseUrl;
+  final Duration _timeout;
 
   @override
   Future<Either<Failure, List<DestinationCity>>> getDestinations() async {
     try {
-      final uri = Uri.parse(_baseUrl).resolve('/cities');
-      final response = await _client.get(uri);
+      final uri = _buildEndpointUri('cities');
+      final response = await _client.get(uri).timeout(_timeout);
 
       if (response.statusCode != 200) {
         return Left(
           NetworkFailure(
             message:
-                'Failed to load destinations (HTTP ${response.statusCode})',
+                'Failed to load destinations (HTTP ${response.statusCode}).',
           ),
         );
       }
 
-      final decoded = jsonDecode(response.body)["cities"];
-      if (decoded is! List) {
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map<String, dynamic>) {
         return const Left(
-          FormatFailure(message: 'Unexpected cities payload format'),
+          FormatFailure(message: 'Expected JSON object for destinations.'),
         );
       }
 
-      final destinations = decoded
-          .whereType<Map<String, dynamic>>()
-          .map((item) => DestinationCityModel.fromJson(item).toEntity())
-          .toList();
+      final rawCities = decoded['cities'];
+      if (rawCities is! List) {
+        return const Left(
+          FormatFailure(message: 'Unexpected cities payload format.'),
+        );
+      }
+
+      final destinations = <DestinationCity>[];
+      for (final item in rawCities) {
+        if (item is! Map<String, dynamic>) {
+          return const Left(
+            FormatFailure(message: 'Invalid destination item in payload.'),
+          );
+        }
+        destinations.add(DestinationCityModel.fromJson(item).toEntity());
+      }
 
       return Right(destinations);
+    } on TimeoutException {
+      return const Left(
+        NetworkFailure(message: 'Timed out while loading destinations.'),
+      );
+    } on SocketException {
+      return const Left(
+        NetworkFailure(message: 'No network connection while loading cities.'),
+      );
+    } on http.ClientException {
+      return const Left(
+        NetworkFailure(message: 'Unable to reach the destinations service.'),
+      );
     } on FormatException catch (e) {
       return Left(
         FormatFailure(message: 'Invalid JSON in cities: ${e.message}'),
       );
-    } catch (e) {
-      return Left(NetworkFailure(message: 'Error fetching destinations: $e'));
+    } on TypeError {
+      return const Left(
+        FormatFailure(message: 'Unexpected field types in cities data.'),
+      );
     }
+  }
+
+  Uri _buildEndpointUri(String path) {
+    final normalizedBase = _baseUrl.endsWith('/') ? _baseUrl : '$_baseUrl/';
+    final normalizedPath = path.startsWith('/') ? path.substring(1) : path;
+    return Uri.parse(normalizedBase).resolve(normalizedPath);
   }
 }

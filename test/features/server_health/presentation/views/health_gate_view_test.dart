@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:material_ui/material_ui.dart';
@@ -25,37 +26,41 @@ void main() {
   late _MockDestinationsCubit mockDestinationsCubit;
   late _MockRoutePlannerCubit mockRoutePlannerCubit;
 
-  setUpAll(() {});
-
   setUp(() async {
-    if (!getIt.isRegistered<DestinationsCubit>()) {
-      mockDestinationsCubit = _MockDestinationsCubit();
-      getIt.registerLazySingleton<DestinationsCubit>(
-        () => mockDestinationsCubit,
-      );
-      when(() => mockDestinationsCubit.loadCities()).thenAnswer((_) async {});
-      when(() => mockDestinationsCubit.state)
-          .thenReturn(const DestinationsState());
-    }
-    if (!getIt.isRegistered<RoutePlannerCubit>()) {
-      mockRoutePlannerCubit = _MockRoutePlannerCubit();
-      getIt.registerLazySingleton<RoutePlannerCubit>(
-        () => mockRoutePlannerCubit,
-      );
-      when(() => mockRoutePlannerCubit.loadConnections())
-          .thenAnswer((_) async {});
-      when(() => mockRoutePlannerCubit.state)
-          .thenReturn(const RoutePlannerState());
-    }
+    mockDestinationsCubit = _MockDestinationsCubit();
+    mockRoutePlannerCubit = _MockRoutePlannerCubit();
     mockHealthCubit = _MockHealthCubit();
-    when(() => mockHealthCubit.state)
-        .thenReturn(const HealthState(status: HealthStatus.checking));
+
+    getIt.registerLazySingleton<DestinationsCubit>(() => mockDestinationsCubit);
+    getIt.registerLazySingleton<RoutePlannerCubit>(() => mockRoutePlannerCubit);
     getIt.registerFactory<HealthCubit>(() => mockHealthCubit);
+
+    whenListen(
+      mockDestinationsCubit,
+      const Stream<DestinationsState>.empty(),
+      initialState: const DestinationsState(),
+    );
+    whenListen(
+      mockRoutePlannerCubit,
+      const Stream<RoutePlannerState>.empty(),
+      initialState: const RoutePlannerState(),
+    );
     whenListen(
       mockHealthCubit,
       const Stream<HealthState>.empty(),
       initialState: const HealthState(status: HealthStatus.checking),
     );
+
+    when(() => mockDestinationsCubit.state)
+        .thenReturn(const DestinationsState());
+    when(() => mockRoutePlannerCubit.state)
+        .thenReturn(const RoutePlannerState());
+    when(() => mockHealthCubit.state)
+        .thenReturn(const HealthState(status: HealthStatus.checking));
+
+    when(() => mockDestinationsCubit.loadCities()).thenAnswer((_) async {});
+    when(() => mockRoutePlannerCubit.loadConnections())
+        .thenAnswer((_) async {});
     when(() => mockHealthCubit.checkHealth()).thenAnswer((_) async {});
   });
 
@@ -64,7 +69,15 @@ void main() {
   });
 
   Widget buildSubject() {
-    return const MaterialApp(home: HealthGatePage());
+    return MaterialApp(
+      home: MultiBlocProvider(
+        providers: [
+          BlocProvider<DestinationsCubit>.value(value: mockDestinationsCubit),
+          BlocProvider<RoutePlannerCubit>.value(value: mockRoutePlannerCubit),
+        ],
+        child: const HealthGatePage(),
+      ),
+    );
   }
 
   testWidgets(
@@ -130,6 +143,8 @@ void main() {
         find.text('Unable to reach the mobility API server.'),
         findsNothing,
       );
+      verify(() => mockDestinationsCubit.loadCities()).called(2);
+      verify(() => mockRoutePlannerCubit.loadConnections()).called(2);
     },
   );
 }

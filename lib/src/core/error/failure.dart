@@ -1,8 +1,23 @@
+import 'package:flutter/foundation.dart';
+
+@immutable
 sealed class Failure {
   const Failure({required this.message, this.code});
 
   final String message;
   final int? code;
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other.runtimeType == runtimeType &&
+        other is Failure &&
+        other.message == message &&
+        other.code == code;
+  }
+
+  @override
+  int get hashCode => Object.hash(runtimeType, message, code);
 }
 
 final class NetworkFailure extends Failure {

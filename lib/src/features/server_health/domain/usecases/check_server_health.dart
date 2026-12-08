@@ -1,3 +1,5 @@
+import '../../../../core/error/failure.dart';
+import '../../../../core/utils/either.dart';
 import '../repositories/health_repository.dart';
 
 class CheckServerHealth {
@@ -5,5 +7,5 @@ class CheckServerHealth {
 
   final HealthRepository _repository;
 
-  Future<bool> call() => _repository.isHealthy();
+  Future<Either<Failure, bool>> call() => _repository.checkHealth();
 }

@@ -4,9 +4,9 @@ import 'package:mocktail/mocktail.dart';
 import 'package:tui_mobility_hub/src/core/error/failure.dart';
 import 'package:tui_mobility_hub/src/core/models/geo_point.dart';
 import 'package:tui_mobility_hub/src/core/utils/either.dart';
-import 'package:tui_mobility_hub/src/features/destinations/domain/entities/flight_connection.dart';
-import 'package:tui_mobility_hub/src/features/route_planner/domain/entitites/route_leg.dart';
-import 'package:tui_mobility_hub/src/features/route_planner/domain/entitites/trip_route.dart';
+import 'package:tui_mobility_hub/src/features/route_planner/domain/entities/flight_connection.dart';
+import 'package:tui_mobility_hub/src/features/route_planner/domain/entities/route_leg.dart';
+import 'package:tui_mobility_hub/src/features/route_planner/domain/entities/trip_route.dart';
 import 'package:tui_mobility_hub/src/features/route_planner/domain/usecases/find_cheapest_route.dart';
 import 'package:tui_mobility_hub/src/features/route_planner/domain/usecases/get_flight_connections.dart';
 import 'package:tui_mobility_hub/src/features/route_planner/presentation/cubit/route_planner_cubit.dart';
@@ -155,8 +155,25 @@ void main() {
     ],
   );
 
+  test('loadConnections does not emit after cubit is closed while request is in flight', () async {
+    when(() => mockGetFlightConnections()).thenAnswer((_) async {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      return Right(tConnections);
+    });
+
+    final cubit = RoutePlannerCubit(
+      mockGetFlightConnections,
+      mockFindCheapestRoute,
+    );
+    final future = cubit.loadConnections();
+    await cubit.close();
+    await future;
+
+    expect(cubit.state.status, RoutePlannerStatus.loading);
+  });
+
   blocTest<RoutePlannerCubit, RoutePlannerState>(
-    'setDepartureCity and setDestinationCity update cities and clear existing route',
+    'setDepartureCity and setDestinationCity update cities, reset status to ready, and clear existing route',
     build: () =>
         RoutePlannerCubit(mockGetFlightConnections, mockFindCheapestRoute),
     seed: () => RoutePlannerState(
@@ -173,9 +190,9 @@ void main() {
     },
     expect: () => [
       _hasState(
+        status: RoutePlannerStatus.ready,
         departureCity: 'Tokyo',
         route: isNull,
-        status: RoutePlannerStatus.routeFound,
       ),
       _hasState(
         status: RoutePlannerStatus.ready,

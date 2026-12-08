@@ -1,0 +1,40 @@
+import 'package:flutter/foundation.dart';
+
+import '../../../../core/models/geo_point.dart';
+
+@immutable
+class RouteLeg {
+  const RouteLeg({
+    required this.departureCity,
+    required this.destinationCity,
+    required this.price,
+    required this.departureCoordinates,
+    required this.destinationCoordinates,
+  });
+
+  final String departureCity;
+  final String destinationCity;
+  final double price;
+  final GeoPoint departureCoordinates;
+  final GeoPoint destinationCoordinates;
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is RouteLeg &&
+        other.departureCity == departureCity &&
+        other.destinationCity == destinationCity &&
+        other.price == price &&
+        other.departureCoordinates == departureCoordinates &&
+        other.destinationCoordinates == destinationCoordinates;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    departureCity,
+    destinationCity,
+    price,
+    departureCoordinates,
+    destinationCoordinates,
+  );
+}

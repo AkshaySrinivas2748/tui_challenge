@@ -1,8 +1,8 @@
 import '../../../../core/error/failure.dart';
 import '../../../../core/models/geo_point.dart';
 import '../../../../core/utils/either.dart';
-import '../../domain/entities/flight_connection.dart';
-import '../../domain/repositories/connections_repository.dart';
+import '../../../route_planner/domain/entities/flight_connection.dart';
+import '../../../route_planner/domain/repositories/connections_repository.dart';
 
 class MockConnectionsRepository implements ConnectionsRepository {
   @override

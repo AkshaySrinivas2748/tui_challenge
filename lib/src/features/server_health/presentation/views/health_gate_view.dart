@@ -2,6 +2,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tui_mobility_hub/src/core/di/injector.dart';
 
+import '../../../destinations/presentation/cubit/destinations_cubit.dart';
+import '../../../route_planner/presentation/cubit/route_planner_cubit.dart';
 import '../../../route_planner/presentation/views/trip_planner_view.dart';
 import '../cubit/health_cubit.dart';
 
@@ -12,7 +14,14 @@ class HealthGatePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (context) => getIt<HealthCubit>()..checkHealth(),
-      child: BlocBuilder<HealthCubit, HealthState>(
+      child: BlocConsumer<HealthCubit, HealthState>(
+        listenWhen: (previous, current) =>
+            previous.status != HealthStatus.healthy &&
+            current.status == HealthStatus.healthy,
+        listener: (context, state) {
+          context.read<DestinationsCubit>().loadCities();
+          context.read<RoutePlannerCubit>().loadConnections();
+        },
         builder: (context, state) {
           switch (state.status) {
             case HealthStatus.initial:

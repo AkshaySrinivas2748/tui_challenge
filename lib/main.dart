@@ -5,7 +5,7 @@ import 'src/core/theme/app_theme.dart';
 import 'src/features/server_health/presentation/views/health_gate_view.dart';
 
 Future<void> main() async {
-  await configureDependencies(useMock: false);
+  await configureDependencies();
   runApp(const MobilityHubApp());
 }
 

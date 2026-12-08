@@ -1,60 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:tui_mobility_hub/src/features/destinations/domain/entities/flight_connection.dart';
-import 'package:tui_mobility_hub/src/features/route_planner/domain/entitites/trip_route.dart';
+import 'package:tui_mobility_hub/src/features/route_planner/domain/entities/flight_connection.dart';
+import 'package:tui_mobility_hub/src/features/route_planner/domain/entities/trip_route.dart';
 import 'package:tui_mobility_hub/src/features/route_planner/domain/usecases/find_cheapest_route.dart';
 import 'package:tui_mobility_hub/src/features/route_planner/domain/usecases/get_flight_connections.dart';
 
-enum RoutePlannerStatus {
-  initial,
-  loading,
-  ready,
-  routeFound,
-  noRouteFound,
-  empty,
-  error,
-}
-
-class RoutePlannerState {
-  const RoutePlannerState({
-    this.status = RoutePlannerStatus.initial,
-    this.connections = const [],
-    this.availableCities = const [],
-    this.departureCity = '',
-    this.destinationCity = '',
-    this.route,
-    this.errorMessage,
-  });
-
-  final RoutePlannerStatus status;
-  final List<FlightConnection> connections;
-  final List<String> availableCities;
-  final String departureCity;
-  final String destinationCity;
-  final TripRoute? route;
-  final String? errorMessage;
-
-  RoutePlannerState copyWith({
-    RoutePlannerStatus? status,
-    List<FlightConnection>? connections,
-    List<String>? availableCities,
-    String? departureCity,
-    String? destinationCity,
-    TripRoute? route,
-    bool clearRoute = false,
-    String? errorMessage,
-    bool clearError = false,
-  }) {
-    return RoutePlannerState(
-      status: status ?? this.status,
-      connections: connections ?? this.connections,
-      availableCities: availableCities ?? this.availableCities,
-      departureCity: departureCity ?? this.departureCity,
-      destinationCity: destinationCity ?? this.destinationCity,
-      route: clearRoute ? null : (route ?? this.route),
-      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
-    );
-  }
-}
+part 'route_planner_state.dart';
 
 class RoutePlannerCubit extends Cubit<RoutePlannerState> {
   RoutePlannerCubit(this._getFlightConnections, this._findCheapestRoute)
@@ -66,6 +17,8 @@ class RoutePlannerCubit extends Cubit<RoutePlannerState> {
   Future<void> loadConnections() async {
     emit(state.copyWith(status: RoutePlannerStatus.loading, clearError: true));
     final result = await _getFlightConnections();
+    if (isClosed) return;
+
     result.fold(
       (failure) => emit(
         state.copyWith(
@@ -105,14 +58,20 @@ class RoutePlannerCubit extends Cubit<RoutePlannerState> {
   }
 
   void setDepartureCity(String city) {
-    emit(state.copyWith(departureCity: city, clearRoute: true));
+    _selectCity(departureCity: city);
   }
 
   void setDestinationCity(String city) {
+    _selectCity(destinationCity: city);
+  }
+
+  void _selectCity({String? departureCity, String? destinationCity}) {
     emit(
       state.copyWith(
-        destinationCity: city,
+        departureCity: departureCity,
+        destinationCity: destinationCity,
         clearRoute: true,
+        clearError: true,
         status: state.connections.isEmpty
             ? state.status
             : RoutePlannerStatus.ready,

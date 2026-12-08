@@ -1,6 +1,6 @@
-import 'package:tui_mobility_hub/src/features/destinations/domain/entities/flight_connection.dart';
-import 'package:tui_mobility_hub/src/features/route_planner/domain/entitites/route_leg.dart';
-import 'package:tui_mobility_hub/src/features/route_planner/domain/entitites/trip_route.dart';
+import 'package:tui_mobility_hub/src/features/route_planner/domain/entities/flight_connection.dart';
+import 'package:tui_mobility_hub/src/features/route_planner/domain/entities/route_leg.dart';
+import 'package:tui_mobility_hub/src/features/route_planner/domain/entities/trip_route.dart';
 
 class FindCheapestRoute {
   const FindCheapestRoute();
